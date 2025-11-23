@@ -1,0 +1,40 @@
+# Real-Time Medical Claims status Monitoring (GCP)
+
+## Overview
+This project demonstrates a real-time analytics pipeline for medical claims denial monitoring using Google Cloud Platform:
+Pub/Sub → Dataflow (Apache Beam) → BigQuery → Looker Studio + Alerts → Cloud Functions.
+Includes sample BigQuery ML model to predict high-risk claims.
+
+## Features
+- Ingests claim events in real-time via Pub/Sub
+- Streaming ETL & enrichment with Dataflow (deduplication, provider enrichment)
+- Stores canonical claims in BigQuery (partitioned, deduped)
+- Real-time dashboards in Looker Studio for RCM teams
+- Alerting via Pub/Sub → Cloud Functions to Slack/email
+- BigQuery ML model to predict probability of denial
+
+## Repo Structure
+- /dataflow/ : Apache Beam pipeline code (Python)
+- /cloud_function/ : Cloud Function for Slack/email alerts
+- /bq/ : BigQuery table schemas and SQL queries
+- /dashboards/ : Looker Studio templates (json export) and instructions
+- README.md (this file)
+
+## How to run (high level)
+1. Create GCP project and enable APIs: Pub/Sub, Dataflow, BigQuery, Cloud Functions, IAM.
+2. Create Pub/Sub topics: `claims-events`, `claims-alerts`.
+3. Deploy Dataflow job from `/dataflow` (use Dataflow Flex Template or direct runner).
+4. Create BigQuery dataset and run schema SQL in `/bq`.
+5. Deploy Cloud Function and set Slack webhook in ENV vars.
+6. Connect Looker Studio to the BigQuery dataset.
+
+## Example commands (gcloud)
+```bash
+# create topic
+gcloud pubsub topics create claims-events
+gcloud pubsub topics create claims-alerts
+
+# deploy Cloud Function
+gcloud functions deploy pubsub_to_slack \
+  --runtime python39 --trigger-topic=claims-alerts \
+  --set-env-vars SLACK_WEBHOOK="<your_webhook>"
